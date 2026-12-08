@@ -1,290 +1,309 @@
 # HireFlow
 
-> A modern job portal with a full ATS workflow — built for companies that hire and candidates who hustle.
+> A full-stack applicant tracking and job board platform built with the MERN stack — enabling companies to manage hiring pipelines and candidates to discover and track opportunities in real time.
 
-HireFlow lets companies post jobs, review applicants, and move them through a clear ATS pipeline. Candidates discover roles, submit applications in one click, and track their status in real time. Authentication is role-based (company vs. candidate) using JWT, so every action is properly protected. The UI is fast, clean, and built around real hiring flows.
+[![License: ISC](https://img.shields.io/badge/License-ISC-blue?style=flat-square)](./LICENSE)
+[![React](https://img.shields.io/badge/React-19.2-61dafb?style=flat-square&logo=react&logoColor=black)](https://react.dev)
+[![Express](https://img.shields.io/badge/Express-4.18-000000?style=flat-square&logo=express)](https://expressjs.com)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47a248?style=flat-square&logo=mongodb&logoColor=white)](https://www.mongodb.com)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38bdf8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
-[![License: ISC](https://img.shields.io/badge/license-ISC-blue?style=flat-square)](./LICENSE)
-[![React](https://img.shields.io/badge/React-19.2.6-61dafb?style=flat-square&logo=react)](https://react.dev)
-[![Express](https://img.shields.io/badge/Express-4.18.2-000000?style=flat-square&logo=express)](https://expressjs.com)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47a248?style=flat-square&logo=mongodb)](https://www.mongodb.com/atlas)
-[![Stars](https://img.shields.io/github/stars/Thryyve/hireflow?style=flat-square)](https://github.com/Thryyve/hireflow/stargazers)
-[![Forks](https://img.shields.io/github/forks/Thryyve/hireflow?style=flat-square)](https://github.com/Thryyve/hireflow/network/members)
-
----
-
-<!-- Add a screenshot or demo GIF here — recommended size: 1280×720 -->
-## 📸 Screenshots
-
-| Company Dashboard | Candidate Dashboard |
-|---|---|
-| ![Company Dashboard](./docs/company-demo.png) | ![Candidate Dashboard](./docs/candidate-demo.png) |
-
-🌐 **Live Demo:** [job-portal-six-opal.vercel.app](https://job-portal-six-opal.vercel.app)  
-🔌 **Backend API:** [job-portal-backend-iewu.onrender.com](https://job-portal-backend-iewu.onrender.com)
+**Live Demo:** [job-portal-six-opal.vercel.app](https://job-portal-six-opal.vercel.app)  
+**Backend API:** [job-portal-backend-iewu.onrender.com](https://job-portal-backend-iewu.onrender.com)
 
 ---
 
 ## Table of Contents
 
-- [Features](#-features)
-- [Tech Stack](#-tech-stack)
-- [Getting Started](#️-getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-  - [Environment Variables](#environment-variables)
-  - [Running the Project](#running-the-project)
-- [Project Structure](#-project-structure)
-- [API Documentation](#-api-documentation)
-- [Testing](#-testing)
-- [Deployment](#-deployment)
-- [Contributing](#-contributing)
-- [License](#-license)
-- [Author](#-author)
+- [Overview](#overview)
+- [Screenshots](#screenshots)
+- [Key Features](#key-features)
+- [Tech Stack](#tech-stack)
+- [Architecture & Data Flow](#architecture--data-flow)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [API Reference](#api-reference)
+- [Engineering Trade-offs & Roadmap](#engineering-trade-offs--roadmap)
+- [Deployment](#deployment)
+- [Contributing](#contributing)
+- [License](#license)
+- [Author](#author)
 
 ---
 
-## ✨ Features
+## Overview
 
-- [x] Role-based JWT authentication for companies and candidates — right actions, always protected
-- [x] Company dashboard to post, list, and delete job listings
-- [x] Candidate job feed with search by title and location
-- [x] One-click job application with duplicate-application prevention
-- [x] Full ATS status pipeline: `applied` → `reviewed` → `shortlisted` → `rejected`
-- [x] Candidate-side application tracking with live status display
-- [x] Company-side application review with secure status updates
-- [x] MongoDB-backed persistence with Mongoose schemas and population for rich API responses
+HireFlow connects companies and job seekers through role-segregated portals backed by a RESTful API:
+
+- **Companies (`CompanyDashboard`)** can publish job listings with structured requirements, inspect applicant pools per role, and advance candidates across a four-stage ATS workflow (`applied` → `reviewed` → `shortlisted` → `rejected`).
+- **Candidates (`CandidateDashboard`)** can browse active openings, filter by title or location, apply with duplicate-submission protection, and monitor real-time status updates from a single view.
+- **Security & Session Integrity:** Stateless JWT authentication (`7d` expiry) paired with server-side `protect` and `requireRole` middleware ensures companies can only modify their own job postings and applicant statuses.
 
 ---
 
-## 🛠️ Tech Stack
+## Screenshots
 
-| Area | Technologies |
-|---|---|
-| **Frontend** | React 19.2.6, React Scripts 5.0.1, Tailwind CSS 3.4.19 |
-| **Backend** | Node.js, Express 4.18.2, Mongoose 9.6.2 |
-| **Auth** | JSON Web Tokens (jsonwebtoken 9.0.3), bcryptjs 3.0.3 |
-| **Database** | MongoDB (Atlas) via Mongoose models |
-| **DevOps** | Vercel (frontend), Render (backend), dotenv config |
-| **Testing** | Jest + React Testing Library (via CRA `react-scripts test`) |
+| Company Dashboard | Candidate Dashboard |
+| :---: | :---: |
+| ![Company Dashboard](./docs/company-demo.png) | ![Candidate Dashboard](./docs/candidate-demo.png) |
 
 ---
 
-## 🚀 Getting Started
+## Key Features
+
+- **Role-Based Access Control (RBAC):** Separate `company` and `candidate` workflows enforced both in React conditional rendering (`App.js`) and Express route guards (`authMiddleware.js`).
+- **Session Hydration & Validation:** On page reload, `AuthContext` validates cached tokens against `GET /api/auth/me`, automatically clearing expired/invalid `401` sessions while gracefully tolerating transient network failures.
+- **Company ATS Pipeline Management:** Create and delete job postings, expand applicant lists per job, and update application statuses with ownership verification (`job.company === req.user.userId`).
+- **Candidate Job Discovery & Tracking:** Instant client-side search across job titles and locations, one-click applications with duplicate prevention, and live status badges.
+- **Strict Environment & CORS Guards:** Backend explicitly fails fast in production if `CLIENT_URL` is missing, locking cross-origin requests to the deployed frontend origin.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19.2, React Context API, Tailwind CSS 3.4, PostCSS |
+| **Backend** | Node.js, Express 4.18, Mongoose 9.6 |
+| **Authentication** | JSON Web Tokens (`jsonwebtoken`), `bcryptjs` |
+| **Database** | MongoDB Atlas |
+| **Hosting** | Vercel (Frontend), Render (Backend) |
+
+---
+
+## Architecture & Data Flow
+
+```text
+┌─────────────────────┐         HTTPS / JSON          ┌──────────────────────────┐
+│   React SPA Client  │ ────────────────────────────▶ │   Express REST API       │
+│  (AuthContext + UI) │   Authorization: Bearer JWT   │  (protect + requireRole) │
+└─────────────────────┘ ◀──────────────────────────── └──────────────────────────┘
+                                                                   │
+                                                                   ▼
+                                                      ┌──────────────────────────┐
+                                                      │      MongoDB Atlas       │
+                                                      │  Users · Jobs · Apps     │
+                                                      └──────────────────────────┘
+```
+
+### Schema Relationships
+
+- **`User`:** Stores `name`, unique `email`, `bcrypt`-hashed `password`, and `role` (`company` | `candidate`).
+- **`Job`:** References `company` (`ObjectId` → `User`), storing `title`, `description`, `location`, `salary`, `requirements` (`[String]`), and `jobType` (`full-time` | `part-time` | `internship`).
+- **`Application`:** Junction model referencing both `job` (`ObjectId` → `Job`) and `candidate` (`ObjectId` → `User`), tracking `coverLetter` and pipeline `status` (`applied` | `reviewed` | `shortlisted` | `rejected`).
+
+---
+
+## Project Structure
+
+```text
+hireflow/
+├── client/                          # React frontend (Create React App + Tailwind)
+│   ├── public/
+│   │   └── index.html
+│   └── src/
+│       ├── api.js                   # Centralized REACT_APP_API_URL resolver
+│       ├── App.js                   # Top-level navigation & role-based view routing
+│       ├── context/
+│       │   └── AuthContext.js       # Persistent JWT state & /api/auth/me validation
+│       └── pages/
+│           ├── Login.js             # User authentication form
+│           ├── Register.js          # Account creation with role selector
+│           ├── CompanyDashboard.js  # Job creation, deletion & applicant ATS controls
+│           └── CandidateDashboard.js# Job search, apply actions & status tracker
+├── server/                          # Express REST API
+│   ├── config/
+│   │   └── db.js                    # Mongoose connection handler
+│   ├── controllers/
+│   │   ├── authController.js        # Register, login, and current-user profile
+│   │   ├── jobController.js         # CRUD operations & ownership checks for jobs
+│   │   └── applicationController.js # Duplicate-safe apply & ATS status transitions
+│   ├── middleware/
+│   │   └── authMiddleware.js        # JWT verification & role authorization
+│   ├── models/
+│   │   ├── User.js
+│   │   ├── Job.js
+│   │   └── Application.js
+│   ├── routes/
+│   │   ├── authRoutes.js
+│   │   ├── jobRoutes.js
+│   │   └── applicationRoutes.js
+│   └── index.js                     # Express initialization, CORS & route mounting
+└── LICENSE
+```
+
+---
+
+## Getting Started
 
 ### Prerequisites
 
-- [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/) **v20+**
-- [MongoDB](https://www.mongodb.com/) — local instance or [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
-- A JWT secret string for token signing
+- **Node.js** `v20.x` or higher
+- **npm** `v9.x` or higher
+- **MongoDB** (Local instance or [MongoDB Atlas](https://www.mongodb.com/atlas) URI)
 
-### Installation
-
-**1. Clone the repository**
+### 1. Clone the Repository
 
 ```bash
-git clone git@github.com:Thryyve/hireflow.git
+git clone https://github.com/Thryyve/hireflow.git
 cd hireflow
 ```
 
-**2. Install backend dependencies**
+### 2. Configure & Run the Backend
 
 ```bash
 cd server
 npm install
-```
-
-**3. Configure backend environment**
-
-```bash
 cp .env.example .env
 ```
 
-Edit `.env` with your values:
+Update `server/.env` with your credentials:
 
 ```env
 MONGO_URI=mongodb+srv://<user>:<password>@cluster.mongodb.net/hireflow
-JWT_SECRET=your_super_secret_string_here
+JWT_SECRET=your_super_secret_jwt_key
 PORT=8000
 CLIENT_URL=http://localhost:3000
 ```
 
-**4. Install frontend dependencies**
+Start the development server:
 
 ```bash
-cd ../client
-npm install
-```
-
-**5. Configure frontend environment**
-
-```bash
-cp .env.example .env
-# Set REACT_APP_API_URL if your backend URL differs from http://localhost:8000
-```
-
-### Environment Variables
-
-| Variable | Description | Example |
-|---|---|---|
-| `MONGO_URI` | MongoDB connection string | `mongodb+srv://user:pass@cluster.mongodb.net/hireflow` |
-| `JWT_SECRET` | Secret used to sign JWT tokens | `your_super_secret_string` |
-| `PORT` | Backend server port | `8000` |
-| `CLIENT_URL` | Allowed frontend origin for CORS | `http://localhost:3000` |
-| `REACT_APP_API_URL` | Frontend API base URL | `http://localhost:8000` |
-
-### Running the Project
-
-Run the backend and frontend in separate terminals:
-
-**Terminal 1 — Backend (dev mode)**
-
-```bash
-cd server
 npm run dev
 ```
 
-**Terminal 2 — Frontend**
+### 3. Configure & Run the Frontend
+
+Open a separate terminal:
 
 ```bash
 cd client
+npm install
+cp .env.example .env
+```
+
+Update `client/.env`:
+
+```env
+REACT_APP_API_URL=http://localhost:8000
+```
+
+Start the React development server:
+
+```bash
 npm start
 ```
 
-**Production build**
+The app will run at `http://localhost:3000` and communicate with the API at `http://localhost:8000`.
 
-```bash
-# Frontend
-cd client && npm run build
+### Environment Variables Reference
 
-# Backend
-cd server && npm start
+| Variable | Location | Required | Description |
+| :--- | :--- | :---: | :--- |
+| `MONGO_URI` | `server/.env` | Yes | MongoDB connection string |
+| `JWT_SECRET` | `server/.env` | Yes | Secret key used to sign and verify JWTs |
+| `PORT` | `server/.env` | No | API server port (defaults to `8000`) |
+| `CLIENT_URL` | `server/.env` | Yes (Prod) | Allowed origin for CORS requests |
+| `REACT_APP_API_URL` | `client/.env` | Yes (Prod) | Base URL of the backend API |
+
+---
+
+## API Reference
+
+Protected endpoints require the header: `Authorization: Bearer <token>`.
+
+### Authentication (`/api/auth`)
+
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :---: | :--- |
+| `POST` | `/api/auth/register` | Public | Register a new `company` or `candidate` account |
+| `POST` | `/api/auth/login` | Public | Authenticate credentials and return JWT + user profile |
+| `GET` | `/api/auth/me` | Any Role | Retrieve authenticated user profile |
+
+<details>
+<summary><strong>Sample Payload — POST /api/auth/login</strong></summary>
+
+**Request**
+```json
+{
+  "email": "recruiter@acme.com",
+  "password": "securePassword123"
+}
 ```
 
----
-
-## 📁 Project Structure
-
+**Response (`200 OK`)**
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "665f1a2b3c4d5e6f7a8b9c0d",
+    "name": "Acme Corp",
+    "email": "recruiter@acme.com",
+    "role": "company"
+  }
+}
 ```
-hireflow/
-├── client/                          # React frontend
-│   ├── public/
-│   │   └── index.html
-│   └── src/
-│       ├── api.js                   # API base URL config (REACT_APP_API_URL)
-│       ├── App.js                   # Root component and route definitions
-│       ├── context/
-│       │   └── AuthContext.js       # JWT session handling
-│       └── pages/
-│           ├── Login.js             # Login page
-│           ├── Register.js          # Role-based registration (company/candidate)
-│           ├── CompanyDashboard.js  # Job posting + application status management
-│           └── CandidateDashboard.js# Job browsing + application tracking
-└── server/                          # Express API
-    ├── index.js                     # App entry — CORS, route mounting
-    ├── config/
-    │   └── db.js                    # MongoDB connection setup
-    ├── routes/                      # REST route definitions
-    │   ├── authRoutes.js
-    │   ├── jobRoutes.js
-    │   └── applicationRoutes.js
-    ├── controllers/                 # Business logic per domain
-    │   ├── authController.js
-    │   ├── jobController.js
-    │   └── applicationController.js
-    ├── middleware/
-    │   └── authMiddleware.js        # JWT verification + role checks
-    └── models/                      # Mongoose schemas
-        ├── User.js
-        ├── Job.js
-        └── Application.js
-```
+</details>
+
+### Jobs (`/api/jobs`)
+
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/api/jobs` | Public | Fetch all job listings populated with company `name` & `email` |
+| `POST` | `/api/jobs/post` | `company` | Create a new job posting |
+| `GET` | `/api/jobs/company` | `company` | List jobs created by the authenticated company |
+| `DELETE` | `/api/jobs/:id` | `company` | Delete a job owned by the authenticated company |
+
+### Applications (`/api/applications`)
+
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :---: | :--- |
+| `POST` | `/api/applications/:id/apply` | `candidate` | Submit an application to job `:id` (blocks duplicates) |
+| `GET` | `/api/applications/my-applications` | `candidate` | List all applications submitted by the current candidate |
+| `GET` | `/api/applications/job/:id` | `company` | Retrieve all applicants for job `:id` (owner only) |
+| `PUT` | `/api/applications/:id/status` | `company` | Update application `:id` status (`applied`, `reviewed`, `shortlisted`, `rejected`) |
 
 ---
 
-## 🌐 API Documentation
+## Engineering Trade-offs & Roadmap
 
-All requests use JSON bodies. Protected routes require the `Authorization: Bearer <token>` header.
-
-| Method | Endpoint | Description | Auth |
-|---|---|---|---|
-| `POST` | `/api/auth/register` | Register as `company` or `candidate` | — |
-| `POST` | `/api/auth/login` | Login and receive a signed JWT | — |
-| `GET` | `/api/auth/me` | Get authenticated user profile | ✅ Any |
-| `GET` | `/api/jobs` | List all jobs (includes company name & email) | — |
-| `POST` | `/api/jobs/post` | Post a new job listing | ✅ Company |
-| `GET` | `/api/jobs/company` | List jobs posted by the authenticated company | ✅ Company |
-| `DELETE` | `/api/jobs/:id` | Delete a job posted by the authenticated company | ✅ Company |
-| `POST` | `/api/applications/:id/apply` | Apply to a job (prevents duplicates) | ✅ Candidate |
-| `GET` | `/api/applications/my-applications` | List applications by the authenticated candidate | ✅ Candidate |
-| `GET` | `/api/applications/job/:id` | List all applications for a specific job | ✅ Company |
-| `PUT` | `/api/applications/:id/status` | Update ATS status for an application | ✅ Company |
-
-**Supported ATS statuses:** `applied` · `reviewed` · `shortlisted` · `rejected`
+- **Database-Level Uniqueness:** Duplicate applications are currently prevented via a controller query (`Application.findOne({ job, candidate })`). Adding a compound unique index (`{ job: 1, candidate: 1 }, { unique: true }`) in Mongoose will guarantee race-condition safety under concurrent requests.
+- **Token Storage Strategy:** JWTs are currently stored in `localStorage` via `AuthContext` for straightforward cross-domain deployment between Vercel and Render. Migrating to `HttpOnly`, `SameSite=None; Secure` cookies would further harden against XSS.
+- **Server-Side Search & Pagination:** Job filtering currently executes client-side in `CandidateDashboard`. Moving search queries and cursor/offset pagination to `GET /api/jobs` will keep response payloads fast as job volume scales.
+- **Automated Test Suite:** End-to-end API integration tests (Supertest + MongoDB Memory Server) and React Testing Library component tests are planned next.
 
 ---
 
-## 🧪 Testing
+## Deployment
 
-Frontend tests use **Jest** and **React Testing Library** via Create React App.
+### Frontend (Vercel)
+1. Import the repository into Vercel and set the **Root Directory** to `client`.
+2. Configure `REACT_APP_API_URL` to point to your deployed backend URL.
 
-```bash
-# Run tests in watch mode
-cd client && npm test
-
-# Run once (CI mode)
-cd client && npm test -- --watchAll=false
-
-# With coverage report
-cd client && npm test -- --watchAll=false --coverage
-```
----
-
-## 🚢 Deployment
-
-**Frontend → Vercel**
-
-1. Connect the `client/` directory to a new Vercel project.
-2. Add environment variable:
-   - `REACT_APP_API_URL` → your backend URL (e.g. `https://job-portal-backend-iewu.onrender.com`)
-
-**Backend → Render**
-
-1. Connect the `server/` directory to a new Render Web Service.
-2. Add environment variables:
-   - `MONGO_URI`
-   - `JWT_SECRET`
-   - `PORT` (default `8000`)
-   - `CLIENT_URL` → your frontend URL (e.g. `https://job-portal-six-opal.vercel.app`)
+### Backend (Render)
+1. Create a new **Web Service** in Render with the **Root Directory** set to `server`.
+2. Set the start command to `npm start` and configure `MONGO_URI`, `JWT_SECRET`, `PORT`, and `CLIENT_URL`.
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
-1. Fork the repository
-2. Create a feature branch: `feat/<short-description>`
-3. Commit using [Conventional Commits](https://www.conventionalcommits.org/):
-   ```
-   feat: add job search filters
-   fix: prevent duplicate applications
-   docs: improve API documentation
-   ```
-4. Push your branch and open a Pull Request
+Contributions are welcome! To propose a change:
 
-**Code style:** ESLint is configured via CRA defaults (`react-app` + `react-app/jest`) in `client/package.json`.
+1. Fork the repository and create a feature branch (`git checkout -b feat/your-feature`).
+2. Commit your changes using clear, descriptive messages.
+3. Open a Pull Request detailing the motivation and testing steps.
 
 ---
 
-## 📄 License
+## License
 
-Distributed under the **ISC License**. See [`server/package.json`](./server/package.json) for details.
+This project is licensed under the **ISC License** — see the [LICENSE](./LICENSE) file for details.
 
 ---
 
-## 👤 Author
+## Author
 
-Made by **[Aayam Sinha]**
-
+**Aayam Sinha**  
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0a66c2?style=flat-square&logo=linkedin)](https://www.linkedin.com/in/aayam-sinha/)
-[![Email](https://img.shields.io/badge/Email-Say%20Hi-ea4335?style=flat-square&logo=gmail)](mailto:sinhaaayam12@gmail.com)
+[![Email](https://img.shields.io/badge/Email-Contact-ea4335?style=flat-square&logo=gmail)](mailto:sinhaaayam12@email.com)
